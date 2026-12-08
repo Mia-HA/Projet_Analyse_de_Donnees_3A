@@ -1,0 +1,248 @@
+---
+title: "Projet d'Analyse de données — Parties 2 & 3"
+author:
+  - name: "HA Thi Minh Anh"
+  - name: "DANG Quynh Bao Uyen"
+  - name: "TRAN Thanh Tung"
+date: today
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    geometry: margin=1.5cm
+execute:
+  echo: false
+  output: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+
+library(corrplot)
+library(ggplot2)
+library(gridExtra)
+library(forcats)
+library(reshape2)
+library(BioStatR)
+
+patient <- read.table("Data-Projet-3MIC-2627.txt", header = TRUE)
+
+patient$Gender <- factor(patient$Gender, labels = c("Femme", "Homme"))
+patient$Family_History <- factor(patient$Family_History, labels = c("Non", "Oui"))
+patient$Heart_Disease_Risk <- factor(patient$Heart_Disease_Risk, labels = c("Faible", "Eleve"))
+patient$Physical_Activity_Level <- factor(patient$Physical_Activity_Level,
+                                          labels = c("N0", "N1", "N2", "N3"))
+patient$Physical_Activity_Level <- fct_relevel(patient$Physical_Activity_Level,
+                                               "N0", "N1", "N2", "N3")
+```
+
+# Analyse unidimensionnelle
+
+## Variables qualitatives
+
+### Variables qualitatives nominales
+
+```{r}
+#| label: tab-quali-nom
+EffGender <- as.vector(table(patient$Gender))
+EffFam <- as.vector(table(patient$Family_History))
+EffRisk <- as.vector(table(patient$Heart_Disease_Risk))
+
+TabNom <- data.frame(
+  Variable = c("Gender", "Gender", "Family_History", "Family_History",
+               "Heart_Disease_Risk", "Heart_Disease_Risk"),
+  Modalite = c(levels(patient$Gender), levels(patient$Family_History),
+               levels(patient$Heart_Disease_Risk)),
+  Eff = c(EffGender, EffFam, EffRisk),
+  Freq = c(EffGender / length(patient$Gender),
+           EffFam / length(patient$Family_History),
+           EffRisk / length(patient$Heart_Disease_Risk))
+)
+
+knitr::kable(TabNom,
+             caption = "Description des variables qualitatives nominales",
+             booktabs = TRUE,
+             digits = 3)
+```
+
+```{r}
+#| label: fig-quali-nom
+#| fig-cap: "Diagrammes en barres des fréquences des variables qualitatives nominales"
+#| fig-height: 2.5
+
+g1 <- ggplot(patient, aes(x = Gender)) +
+  geom_bar(aes(y = (after_stat(count)) / sum(after_stat(count)))) +
+  ylab("Fréquences") +
+  xlab("Gender") +
+  ggtitle("Genre")
+
+g2 <- ggplot(patient, aes(x = Family_History)) +
+  geom_bar(aes(y = (after_stat(count)) / sum(after_stat(count)))) +
+  ylab("") +
+  xlab("Family_History") +
+  ggtitle("Antécédents familiaux")
+
+g3 <- ggplot(patient, aes(x = Heart_Disease_Risk)) +
+  geom_bar(aes(y = (after_stat(count)) / sum(after_stat(count)))) +
+  ylab("") +
+  xlab("Heart_Disease_Risk") +
+  ggtitle("Risque cardiaque")
+
+grid.arrange(g1, g2, g3, ncol = 3)
+```
+
+### Variable qualitative ordinale : Physical_Activity_Level
+
+```{r}
+#| label: tab-quali-ord
+EffAct <- as.vector(table(patient$Physical_Activity_Level))
+FreqAct <- data.frame(
+  Eff = EffAct,
+  EffCumul = cumsum(EffAct),
+  Freq = EffAct / length(patient$Physical_Activity_Level),
+  FreqCumul = cumsum(EffAct) / length(patient$Physical_Activity_Level)
+)
+rownames(FreqAct) <- levels(patient$Physical_Activity_Level)
+
+knitr::kable(FreqAct,
+             caption = "Description de la variable Physical_Activity_Level",
+             booktabs = TRUE,
+             digits = 3)
+```
+
+```{r}
+#| label: fig-quali-ord
+#| fig-cap: "Représentations graphiques de la variable Physical_Activity_Level"
+#| fig-height: 3.8
+
+df_act <- data.frame(
+  level = levels(patient$Physical_Activity_Level),
+  value = table(patient$Physical_Activity_Level),
+  valuecumul = 100 * cumsum(prop.table(table(patient$Physical_Activity_Level)))
+)
+df_act$level <- fct_relevel(df_act$level, "N0", "N1", "N2", "N3")
+df_act <- data.frame(df_act, freq = df_act$value.Freq / nrow(patient))
+
+ga1 <- ggplot(patient) +
+  geom_bar(aes(x = Physical_Activity_Level)) +
+  ggtitle("Effectifs") +
+  xlab("Niveau")
+
+ga2 <- ggplot(patient) +
+  geom_bar(aes(x = Physical_Activity_Level, y = after_stat(prop), group = 1)) +
+  ggtitle("Fréquences") +
+  xlab("Niveau") +
+  ylab("Fréquence")
+
+ga3 <- ggplot(df_act, aes(x = level, y = valuecumul)) +
+  geom_bar(stat = "identity") +
+  ggtitle("Fréquences cumulées (%)") +
+  xlab("Niveau") +
+  ylab("%")
+
+ga4 <- ggplot(df_act, aes(x = "", y = freq, fill = level)) +
+  geom_bar(width = 1, stat = "identity") +
+  coord_polar("y", start = 0) +
+  theme(legend.position = "bottom") +
+  ggtitle("Secteurs")
+
+grid.arrange(ga1, ga2, ga3, ga4, ncol = 2)
+```
+
+## Variables quantitatives
+
+### Indicateurs statistiques
+
+```{r}
+#| label: tab-quanti
+patient_quanti <- patient[, -c(2, 10, 11, 12)]
+
+indic_quanti <- function(x) {
+  r <- range(x)
+  q1 <- as.vector(quantile(x, probs = 0.25))
+  q3 <- as.vector(quantile(x, probs = 0.75))
+  res <- c(
+    Min = r[1],
+    Q1 = q1,
+    Mediane = median(x),
+    Moyenne = mean(x),
+    Q3 = q3,
+    Max = r[2],
+    Etendue = r[2] - r[1],
+    Ecart_type = sd(x),
+    IQ = q3 - q1
+  )
+  return(res)
+}
+
+TabQuanti <- t(apply(patient_quanti, 2, indic_quanti))
+
+knitr::kable(TabQuanti,
+             caption = "Indicateurs numériques des variables quantitatives",
+             booktabs = TRUE,
+             digits = 2)
+```
+
+### Représentations graphiques
+
+```{r}
+#| label: fig-hist
+#| fig-cap: "Histogrammes des densités des 8 variables quantitatives"
+#| fig-width: 10
+#| fig-height: 4.2
+
+h1 <- ggplot(patient, aes(x = Age)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Age") + ylab("Density") + xlab("ans")
+
+h2 <- ggplot(patient, aes(x = Height_cm)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Height_cm") + ylab("") + xlab("cm")
+
+h3 <- ggplot(patient, aes(x = BMI)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("BMI") + ylab("") + xlab("kg/m2")
+
+h4 <- ggplot(patient, aes(x = Fasting_Blood_Sugar)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Blood_Sugar") + ylab("") + xlab("mg/dL")
+
+h5 <- ggplot(patient, aes(x = Systolic_BP)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Systolic_BP") + ylab("Density") + xlab("mmHg")
+
+h6 <- ggplot(patient, aes(x = Diastolic_BP)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Diastolic_BP") + ylab("") + xlab("mmHg")
+
+h7 <- ggplot(patient, aes(x = Cholesterol_LDL)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Cholesterol_LDL") + ylab("") + xlab("mg/dL")
+
+h8 <- ggplot(patient, aes(x = Cholesterol_HDL)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13, color = "black", fill = "white") +
+  ggtitle("Cholesterol_HDL") + ylab("") + xlab("mg/dL")
+
+grid.arrange(h1, h2, h3, h4, h5, h6, h7, h8, ncol = 4)
+```
+
+```{r}
+#| label: fig-boxplots
+#| fig-cap: "Boxplots des 8 variables quantitatives (réorganisées avec melt)"
+#| fig-height: 3.5
+
+patient_box <- patient_quanti
+colnames(patient_box) <- c("Age", "Height", "BMI", "Sys_BP", "Dia_BP", "LDL", "HDL", "Sugar")
+patient_aux <- melt(patient_box)
+
+ggplot(patient_aux, aes(x = variable, y = value)) +
+  geom_boxplot() +
+  xlab("Variables") +
+  ylab("Valeurs") +
+  ggtitle("Boxplots des variables quantitatives")
+```
