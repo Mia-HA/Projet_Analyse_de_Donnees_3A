@@ -41,30 +41,31 @@ Ce projet a pour but d'analyser un jeu de données composé de dossier médicaux
 
 ## Présentation générale du jeu de données
 
+
+```{r}
+source ("prep_data.R")
+```
+
+
+
 ```{r}
 #| echo: false
-patient <- read.table("Data-Projet-3MIC-2627.txt",header=TRUE)
+head(data)
 ```
 
 
 ```{r}
 #| echo: false
-head(patient)
-```
-
-
-```{r}
-#| echo: false
-dim(patient)
-nrow(patient)
-ncol(patient)
+dim(data)
+nrow(data)
+ncol(data)
 
 ```
 Ce jeu de données porte sur 2 572 patients et comprend 12 variables. L'étude porte principalement sur les 12 facteurs suivants :
 
 ```{r}
 #| echo: false
-names(patient)
+names(data)
 
 ```
 - Age : Age du patient
@@ -81,8 +82,8 @@ names(patient)
 - Heart_Disease_Risk: Risque d’accident cardiaque (0 : risque faible, 1 : risque élevé).
 ```{r}
 #| echo: false
-str(patient)
-summary(patient)
+str(data)
+summary(data)
 ```
 
 
@@ -111,15 +112,11 @@ Les variables Gender, Physical_Activity_Level, Family_History, Heart_Disease_Ris
 - Physical_Activity_Level est une variable qualitative ordinale, car ses quatre modalités (N0, N1, N2, N3) représentent un ordre croissant du niveau d'activité physique de faible (N0) à élevé (N3).
 - Family_History est une variable qualitative nominale, car elle distingue deux modalités sans ordre (l'absence ou la présence d'antécédents familiaux de maladie cardiaque codées respectivement 0 et 1). La présence (1) constituant un marqueur de risque distinctif par rapport à l'absence (0), il s'agit d'une variable binaire asymétrique.
 - Heart_Disease_Risk est une variable qualitative nominale, car elle distingue deux catégories risque faible (0) et risque élevé (1). Comme la modalité 1 joue un rôle distinctif dans une logique de détection du risque, il s'agit par ailleurs d'une variable binaire asymétrique.
+
+# Les valeurs manquantes 
   
 ```{r}
 #| echo: false
-
-
-
-
-
-
-
+sum(is.na(data))
 ```
-
+Il n'y a aucune variable manquante dans ce jeu de données.Il n'est donc pas nécessaire d'effectuer un traitement des valeurs manquantes.
