@@ -1,0 +1,205 @@
+---
+title: "Projet d'Analyse de données"
+author: 
+  - name: "HA Thi Minh Anh"
+  - name: "DANG Quynh Bao Uyen"
+  - name: "TRAN Thanh Tung"
+date: "`r Sys.Date()`"
+bibliography: exbiblio.bib
+format: 
+  pdf:
+    toc: TRUE
+    toc_depth: 2
+    number-sections: true
+    header-includes:
+    - \usepackage{color}
+    - \newcommand{\X}{\mathbf{X}}
+execute: 
+  echo: false
+  output: true
+  warning: false
+  message: false
+---
+```{r}
+#| echo: false
+#| error: false
+#| warning: false
+library(ggplot2)
+library(corrplot)
+library(FactoMineR)
+library(factoextra)
+library(gridExtra)
+library(knitr)
+library(reshape2)
+```
+
+```{r}
+source ("prep_data.R")
+```
+
+# Analyse du composante principale
+
+## Choix du type d'analyse
+```{r}
+#| output: false
+data_quanti = data[,-c(2,10,11,12)]
+names(data_quanti)
+var(data_quanti)
+```
+Nous considérons ici huit variables quantitatives: Age, Height_cm, BMI, Systolic_BP, Diastolic_BP, Cholesterol_LDL, Cholesterol_HDL,Fasting_Blood_Sugar. 
+Nous observons que ces variables sont exprimées dans différentes unicités de mesure, telles que années, centimètres (cm), les kg/m2, mmHg et mgdl. En effet, une ACP centrée pourrait donner davantage d'importance aux variables ayant les plus grandes variances, ce qui risquerait de déséquilibrer la construction des composantes principales. Par exemple, la variance de la variable Age est d'environ 150 tandis que celle de BMI est d'environ 15.77. La variable Age pourrait donc avoir une influence plus importante sur la construstion des composantes principales. Afin de les comparer sur une échelle commune, nous choisissons donc de réaliser une ACP centrée et réduite.
+```{r}
+#| output: false
+data_S = scale(data_quanti,center=T,scale=T)
+n<-nrow(data_S)
+Gamma<-t(data_S)%*%data_S*1/n
+eigen(Gamma)
+```
+# Choix du nombre de composante principale
+
+
+```{r}
+#| output: false
+eigen(Gamma)$values/sum(eigen(Gamma)$values)*100
+cumsum(eigen(Gamma)$values)/sum(eigen(Gamma)$values)*100
+respca<-PCA(data,quali.sup=c(2,10,11,12),ncp=ncol(data_quanti),scale.unit = T,graph=F)
+round(respca$eig,2)
+```
+```{r}
+#| label: tbl-eig
+#| tbl-cap: "Les valuers propres et leur pourcentage d'inertie"
+knitr::kable(round(respca$eig,2),align = 'c')
+```
+
+Les valeurs propres obtenues sont respectivement 3.21; 2.03; 1.05; 0.48; 0.44; 0.34; 0.29; 0.17. Nous constatons que trois valeurs propres sont supérieures à 1.
+
+
+
+```{r}
+#| fig-height: 3
+#| layout-ncol: 1
+#| label: fig-ebou
+#| fig-cap: "Éboulis des valeurs propres de l'ACP"
+fviz_eig(respca, addlables=T)
+```
+De plus, d'après le diagramme des valeurs propres et le calcul de l'inertie cumulée, nous observons un coude au niveau du troisième axe. En particulier, les trois premiers axes expliquent respectivement environ 40.14%, 25.33% et 13.08% d'inertie totale. Ensemble, ils représentent 78.55% de l'inertie totale. C'est pourquoi, nous décidons de retenir trois composantes pricipales pour conserver le maximum d'informations en réduisant autant que possible la dimension de l'espace d'étude. 
+```{r}
+#| fig-height: 5
+#| layout-ncol: 2
+#| label: fig-ACP
+#| fig-cap: "Résultats de l'ACP"
+#| fig-subcap: 
+#|   - "Corrélation entre les variables et les deux premières composantes principales"
+#|   - "Corrélation entre les variables et le première et le troisième composante principale"
+#|   - "Corrélation entre les variables et le deuxième et le troisième composante principale"
+plot_var_plane <- function(axes) {
+  fviz_pca_var(
+    respca,
+    axes = axes,
+    labelsize = 3,
+    repel = TRUE,
+    title = sprintf("Plan factoriel (%d, %d)", axes[1], axes[2]),
+  ) 
+}
+plot_var_plane(axes=c(1,2))
+plot_var_plane(axes=c(1,3))
+plot_var_plane(axes=c(2,3))
+```
+
+
+```{r}
+#| fig-height: 3
+#| layout-ncol: 1
+#| label: fig-corrplot
+#| fig-cap: "Matrice des corrélations entre les huit variables quantitatives"
+corrplot(respca$var$cor,method="ellipse")
+```
+
+
+```{r}
+#| label: tbl-quanti
+#| tbl-cap: "Coordonnées des variables quantitatives sur les trois premières dimensions"
+knitr::kable(round(respca$var$coord[,c(1:3)], 2),align = 'c')
+
+```
+
+```{r}
+#| fig-height: 7
+#| layout-ncol: 3
+#| label: fig-ind
+#| fig-cap: "Projection des individus colorés par leur contribution sur les trois plans (1, 2), (1, 3) et (2, 3)"
+#| fig-subcap: 
+#|   - "Le plan factoriel (1,2)"
+#|   - "Le plan factoriel (1,3)"
+#|   - "Le plan factoriel (2,3)"
+fviz_pca_ind(respca,col.ind="contrib",axes=c(1,2),geom=c("point"))
+fviz_pca_ind(respca,col.ind="contrib",axes=c(1,3),geom=c("point"))
+fviz_pca_ind(respca,col.ind="contrib",axes=c(2,3),geom=c("point"))
+```
+
+
+```{r}
+#| label: tbl-quali
+#| tbl-cap: "Coordonnées des variables qualitatives sur les trois premières dimensions"
+knitr::kable(round(respca$quali.sup$coord[,c(1:3)], 2),align = 'c')
+
+```
+
+
+```{r}
+#| fig-height: 7
+#| layout-ncol: 3
+#| label: fig-gender
+#| fig-cap: "Les individus regroupés selon le genre sur les trois plans (1, 2), (1, 3) et (2, 3)"
+#| fig-subcap: 
+#|   - "Le plan factoriel (1,2)"
+#|   - "Le plan factoriel (1,3)"
+#|   - "Le plan factoriel (2,3)"
+fviz_pca_ind(respca,habillage=data$Gender,axes=c(1,2),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Gender,axes=c(1,3),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Gender,axes=c(2,3),geom=c("point"))
+```
+
+
+```{r}
+#| fig-height: 7
+#| layout-ncol: 3
+#| label: fig-physi
+#| fig-cap: "Les individus regroupés selon le niveau d’activité physique sur les trois plans (1, 2), (1, 3) et (2, 3)"
+#| fig-subcap: 
+#|   - "Le plan factoriel (1,2)"
+#|   - "Le plan factoriel (1,3)"
+#|   - "Le plan factoriel (2,3)"
+fviz_pca_ind(respca,habillage=data$Physical_Activity_Level,axes=c(1,2),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Physical_Activity_Level,axes=c(1,3),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Physical_Activity_Level,axes=c(2,3),geom=c("point"))
+```
+
+```{r}
+#| fig-height: 7
+#| layout-ncol: 3
+#| label: fig-fam
+#| fig-cap: "Les individus regroupés selon l'antécéents familiaux de maladie cardiaque sur les trois plans (1, 2), (1, 3) et (2, 3)"
+#| fig-subcap: 
+#|   - "Le plan factoriel (1,2)"
+#|   - "Le plan factoriel (1,3)"
+#|   - "Le plan factoriel (2,3)"
+fviz_pca_ind(respca,habillage=data$Family_History,axes=c(1,2),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Family_History,axes=c(1,3),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Family_History,axes=c(2,3),geom=c("point"))
+```
+
+```{r}
+#| fig-height: 7
+#| layout-ncol: 3
+#| label: fig-coeur
+#| fig-cap: "Les individus regroupés selon le risque d’accident cardiaque  sur les trois plans (1, 2), (1, 3) et (2, 3)"
+#| fig-subcap: 
+#|   - "Le plan factoriel (1,2)"
+#|   - "Le plan factoriel (1,3)"
+#|   - "Le plan factoriel (2,3)"
+fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(1,2),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(1,3),geom=c("point"))
+fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(2,3),geom=c("point"))
+```
+
