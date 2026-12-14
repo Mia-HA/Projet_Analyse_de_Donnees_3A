@@ -11,6 +11,11 @@ format:
     toc-depth: 2
     number-sections: true
     geometry: margin=1.5cm
+    fig-pos: "H"
+    include-in-header:
+      text: |
+        \usepackage{float}
+        \floatplacement{table}{H}
 execute:
   echo: false
   output: true
@@ -39,6 +44,10 @@ patient$Physical_Activity_Level <- factor(patient$Physical_Activity_Level,
                                           labels = c("N0", "N1", "N2", "N3"))
 patient$Physical_Activity_Level <- fct_relevel(patient$Physical_Activity_Level,
                                                "N0", "N1", "N2", "N3")
+```
+
+```{=latex}
+\setcounter{section}{1}
 ```
 
 # Analyse unidimensionnelle
@@ -73,7 +82,8 @@ knitr::kable(TabNom,
 ```{r}
 #| label: fig-quali-nom
 #| fig-cap: "Diagrammes en barres des fréquences des variables qualitatives nominales"
-#| fig-height: 2.5
+#| fig-width: 9
+#| fig-height: 3
 
 g1 <- ggplot(patient, aes(x = Gender)) +
   geom_bar(aes(y = (after_stat(count)) / sum(after_stat(count)))) +
@@ -148,7 +158,8 @@ ga3 <- ggplot(df_act, aes(x = level, y = valuecumul)) +
 ga4 <- ggplot(df_act, aes(x = "", y = freq, fill = level)) +
   geom_bar(width = 1, stat = "identity") +
   coord_polar("y", start = 0) +
-  theme(legend.position = "bottom") +
+  theme_void() +
+  theme(legend.position = "right") +
   ggtitle("Secteurs")
 
 grid.arrange(ga1, ga2, ga3, ga4, ncol = 2)
@@ -183,6 +194,7 @@ indic_quanti <- function(x) {
 TabQuanti <- t(apply(patient_quanti, 2, indic_quanti))
 
 knitr::kable(TabQuanti,
+             format = "latex",
              caption = "Indicateurs numériques des variables quantitatives",
              booktabs = TRUE,
              digits = 2)
@@ -245,4 +257,123 @@ ggplot(patient_aux, aes(x = variable, y = value)) +
   xlab("Variables") +
   ylab("Valeurs") +
   ggtitle("Boxplots des variables quantitatives")
+```
+
+# Analyse bidimensionnelle
+
+## Entre deux variables quantitatives
+
+```{r}
+#| label: fig-cor
+#| fig-cap: "Matrice de corrélation des variables quantitatives"
+#| fig-height: 4.5
+
+mat_cor <- cor(patient_quanti)
+corrplot(mat_cor, method = "ellipse")
+```
+
+```{r}
+#| label: fig-nuages
+#| fig-cap: "Nuages de points et droites de régression pour les couples les plus corrélés"
+#| fig-width: 9
+#| fig-height: 5
+
+s1 <- ggplot(patient, aes(x = Systolic_BP, y = Diastolic_BP)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm") +
+  ggtitle("Systolic_BP vs Diastolic_BP")
+
+s2 <- ggplot(patient, aes(x = Age, y = Systolic_BP)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm") +
+  ggtitle("Age vs Systolic_BP")
+
+s3 <- ggplot(patient, aes(x = BMI, y = Fasting_Blood_Sugar)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm") +
+  ggtitle("BMI vs Fasting_Blood_Sugar")
+
+s4 <- ggplot(patient, aes(x = BMI, y = Cholesterol_HDL)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm") +
+  ggtitle("BMI vs Cholesterol_HDL")
+
+grid.arrange(s1, s2, s3, s4, ncol = 2)
+```
+
+## Entre une variable quantitative et une variable qualitative
+
+```{r}
+#| label: tab-eta2
+TabEta2 <- data.frame(
+  Heart_Disease_Risk = apply(patient_quanti, 2, function(y) eta2(y, patient$Heart_Disease_Risk)),
+  Gender = apply(patient_quanti, 2, function(y) eta2(y, patient$Gender)),
+  Family_History = apply(patient_quanti, 2, function(y) eta2(y, patient$Family_History)),
+  Physical_Activity = apply(patient_quanti, 2, function(y) eta2(y, patient$Physical_Activity_Level))
+)
+
+knitr::kable(TabEta2,
+             caption = "Rapports de corrélation (eta2) entre variables quantitatives et qualitatives",
+             booktabs = TRUE,
+             digits = 3)
+```
+
+```{r}
+#| label: fig-quali-quanti
+#| fig-cap: "Boxplots parallèles des couples quantitative / qualitative les plus liés"
+#| fig-width: 9
+#| fig-height: 5
+
+q1 <- ggplot(patient, aes(x = Heart_Disease_Risk, y = Age)) +
+  geom_boxplot() +
+  ggtitle("Age selon le risque cardiaque")
+
+q2 <- ggplot(patient, aes(x = Heart_Disease_Risk, y = Systolic_BP)) +
+  geom_boxplot() +
+  ggtitle("Systolic_BP selon le risque cardiaque")
+
+q3 <- ggplot(patient, aes(x = Heart_Disease_Risk, y = BMI)) +
+  geom_boxplot() +
+  ggtitle("BMI selon le risque cardiaque")
+
+q4 <- ggplot(patient, aes(x = Gender, y = Height_cm)) +
+  geom_boxplot() +
+  ggtitle("Height_cm selon le genre")
+
+grid.arrange(q1, q2, q3, q4, ncol = 2)
+```
+
+## Entre deux variables qualitatives
+
+```{r}
+#| label: tab-contingence
+tab_fam_risk <- table(patient$Family_History, patient$Heart_Disease_Risk)
+knitr::kable(addmargins(tab_fam_risk),
+             caption = "Table de contingence : Family_History et Heart_Disease_Risk",
+             booktabs = TRUE)
+
+knitr::kable(prop.table(tab_fam_risk, margin = 1),
+             caption = "Profils-lignes : Heart_Disease_Risk selon Family_History",
+             booktabs = TRUE,
+             digits = 3)
+
+tab_act_risk <- table(patient$Physical_Activity_Level, patient$Heart_Disease_Risk)
+knitr::kable(prop.table(tab_act_risk, margin = 1),
+             caption = "Profils-lignes : Heart_Disease_Risk selon Physical_Activity_Level",
+             booktabs = TRUE,
+             digits = 3)
+```
+
+```{r}
+#| label: fig-mosaic
+#| fig-cap: "Mosaicplots : Family_History et Physical_Activity_Level selon Heart_Disease_Risk"
+#| fig-width: 10
+#| fig-height: 4
+#| fig-pos: "H"
+
+par(mfrow = c(1, 2))
+mosaicplot(tab_fam_risk, main = "Antécédents familiaux vs Risque cardiaque",
+           xlab = "Family_History", ylab = "Heart_Disease_Risk")
+mosaicplot(tab_act_risk, main = "Activité physique vs Risque cardiaque",
+           xlab = "Physical_Activity_Level", ylab = "Heart_Disease_Risk")
 ```
