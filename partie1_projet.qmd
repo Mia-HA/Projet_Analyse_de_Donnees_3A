@@ -70,7 +70,7 @@ names(data)
 - Age : Age du patient
 - Gender : Genre du patient (0 : Femme, 1 : Homme)
 - Height_cm: Taille du patient en centimètres
-- BMI: Indice de masse corporelle (IMC), calculé à partir de la taille et du poids en kg/m2
+- BMI: Indice de masse corporelle (IMC), calculé à partir de la taille et du poids en $kg/m^2$
 - Systolic_BP: Pression artérielle systolique (mmHg)
 - Diastolic_BP: Pression artérielle diastolique (mmHg)
 - Cholesterol_LDL: Lipoprotéines de basse densité / ”mauvais” cholestérol (mg/dL)
