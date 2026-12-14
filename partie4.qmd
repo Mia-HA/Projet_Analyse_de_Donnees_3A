@@ -37,7 +37,7 @@ library(reshape2)
 source ("prep_data.R")
 ```
 
-# Analyse du composante principale
+# Analyse en composantes principales
 
 ## Choix du type d'analyse
 ```{r}
@@ -47,7 +47,7 @@ names(data_quanti)
 var(data_quanti)
 ```
 Nous nous intéressons maintenant huit variables quantitatives: *Age*, *Height_cm*, *BMI*, *Systolic_BP*, *Diastolic_BP*, *Cholesterol_LDL*, *Cholesterol_HDL*, *Fasting_Blood_Sugar*. 
-Nous observons que ces variables sont exprimées dans différentes unicités de mesure, telles que années, centimètres (cm), les kg/m2, mmHg et mgdl. En effet, une ACP centrée pourrait donner davantage d'importance aux variables ayant les plus grandes variances, ce qui risquerait de déséquilibrer la construction des composantes principales. Afin de les comparer sur une échelle commune, nous choisissons donc de réaliser une ACP centrée et réduite.
+Nous observons que ces variables sont exprimées dans différentes unités de mesure, telles que années, centimètres (cm), les $kg/m^2$, mmHg et mgdl. En effet, une ACP centrée pourrait donner davantage d'importance aux variables ayant les plus grandes variances, ce qui risquerait de déséquilibrer la construction des composantes principales. Afin de les comparer sur une échelle commune, nous choisissons donc de réaliser une ACP centrée et réduite.
 ```{r}
 #| output: false
 data_S = scale(data_quanti,center=T,scale=T)
@@ -67,7 +67,7 @@ round(respca$eig,2)
 ```
 ```{r}
 #| label: tbl-eig
-#| tbl-cap: "Les valuers propres et leur pourcentage d'inertie"
+#| tbl-cap: "Les valeurs propres et leur pourcentage d'inertie"
 knitr::kable(round(respca$eig,2),align = 'c')
 ```
 
@@ -82,19 +82,37 @@ La @tbl-eig nous montre que les valeurs propres obtenues sont respectivement 3.2
 #| fig-cap: "Éboulis des valeurs propres de l'ACP"
 fviz_eig(respca, addlables=T)
 ```
-De plus, d'après @fig-ebou et la @tbl-eig, nous observons un coude au niveau du troisième axe. En particulier, les trois premiers axes expliquent respectivement environ 40.14%, 25.33% et 13.08% d'inertie totale. Ensemble, ils représentent 78.55% de l'inertie totale. C'est pourquoi, nous décidons de retenir trois composantes pricipales pour conserver le maximum d'informations en réduisant autant que possible la dimension de l'espace d'étude. 
+De plus, d'après @fig-ebou et la @tbl-eig, nous observons un coude après la troisième composante. Les trois premières composantes expliquent respectivement environ 40,14 %, 25,33 % et 13,08 % de l’inertie totale, soit 78,55 % au total. Nous décidons donc de retenir ces trois composantes principales afin de réduire la dimension de l’espace d’étude en conservant une grande partie de l’information.
 
-## La relation entre les variables quantitatives et entre les variables et les composantes principales 
+## Corrélations entre variables quantitatives et leur projection sur les axes factoriels
 
 On représent en @fig-corrplot les corrélations entre les variables quantitatives initiales avec les trois premières composantes principales. 
  
 
 ```{r}
-#| fig-height: 3
-#| layout-ncol: 1
+#| fig-height: 5.5
+#| #| fig-width: 6
 #| label: fig-corrplot
 #| fig-cap: "Matrice des corrélations variables–axes"
-corrplot(respca$var$cor[,1:3],method="ellipse")
+
+cor_mat <- respca$var$cor[, 1:3]
+colnames(cor_mat) <- c("Dim 1", "Dim 2", "Dim 3")
+
+corrplot(
+  cor_mat,
+  method = "ellipse",
+  is.corr = TRUE,
+  col = colorRampPalette(c("#2166AC", "#F7F7F7", "#B2182B"))(200),
+  addgrid.col = "grey85",
+  tl.col = "black",
+  tl.srt = 45,
+  tl.cex = 0.95,
+  cl.pos = "r",
+  cl.ratio = 0.5,
+  cl.length = 5,
+  cl.cex = 0.85,
+  mar = c(0, 0, 1, 0)
+)
 ```
 
 ```{r}
@@ -125,15 +143,17 @@ plot_var_plane(axes=c(1,2))
 plot_var_plane(axes=c(1,3))
 plot_var_plane(axes=c(2,3))
 ```
-Le @tbl-quanti présente les coordonnées des variables quantitatives sur les trois premières dimensions, qui correspondent aux corrélations avec chacun de ces axes dans une ACP centrée et réduite.
+Le @tbl-quanti présente les coordonnées des variables quantitatives sur les trois premières dimensions, qui correspondent aux corrélations avec chacun de ces axes dans une ACP centrée et réduite. 
 
-La @fig-corrplot et la @fig-ACP, notamment sur les plans (1,2) et (1,3), nous montrent que les variables *Age*, *Cholesterol_LDL*, *Diastolic_BP* et *Systolic_BP* sont fortement et positivement corrélées à *Dim1* ainsi qu'entre elles, ce qui traduit une bonne qualité de représentation et suggère une forte contribution à la première composante principale, confirmée par le @tbl-quanti. Nous pouvons noter que ce groupe traduit un profil de risque cardiovasculaire lié à l'âge, en particulier, les valeurs plus élevées de l'âge s'accompagnent généralement de valeurs plus élevées de ces autres indicateurs. 
+La @fig-ACP permet de montrer les liens entre les variables et leur rapport avec ces dimensions.
 
-Nous considérons ici les plans (1,2) et (2,3) en constatant une bonne qualité de représentation et une contribution assez marquée des variables *BMI*, *Fasting_Blood_Sugar* et *Cholesterol_HDL* à *Dim2*. Les deux variables *BMI*, *Fasting_Blood_Sugar* présentent une corrélation positive avec la deuxième composante principale tandis que *Cholesterol_HDL* y est corrélée négativement. Ainsi, ce groupe construit un profil métabolique, un indice *BMI* élevé s'accompagne généralement d'un taux de sucre élevé dans le sang et une décroissance de la quantité de "bon" cholestérol.
+La première composante principale est fortement et positivement corrélée aux variables *Age*, *Cholesterol_LDL*, *Diastolic_BP* et *Systolic_BP*, dont les coordonnées sont positives et élevées sur *Dim1* (resp. 0.81, 0.79, 0.86, 0.89). La première composante représente donc des caractéristiques cardiovasculaires liées à l'âge. 
 
-La variable *Height_cm* présente une corrélation négative avec le troisième axe sur les plans (1,3) et (2,3), ce qui montre que *Dim3* représente la taille des patients. Par ailleurs, en considérant le plan (1, 3), les vecteurs associés à *Age*, *Systolic_BP*, *Diastolic_BP* et *Cholesterol_LDL* restent regroupés près de l'axe *Dim1* et peu liés à *Dim3*.
+La deuxième composante principale est principalement corrélée positivement aux variables *BMI* (0.73), *Fasting_Blood_Sugar* (0.63) et négativement à la variable *Cholesterol_HDL* (-0.77). Cet axe est ainsi caractérisé par des indicateurs du métabolisme.
 
-Ainsi, ces deux graphiques confirment une structuration claire des variables en trois axes distincts: risque cardiovasculaire lié à l'âge, profil métabolique et taille des patients.
+La troisième composante principale est principalement corrélée négativement à la variable *Height_cm* (-0.78). 
+
+Ainsi, ces graphiques et cette table confirment une structuration claire des variables en trois axes distincts: risque cardiovasculaire lié à l'âge, profil métabolique et taille des patients.
 
 ## La distribution et la contribution des individus sur les trois composante principales 
 
@@ -151,13 +171,13 @@ fviz_pca_ind(respca,col.ind="contrib",axes=c(1,3),geom=c("point"))
 fviz_pca_ind(respca,col.ind="contrib",axes=c(2,3),geom=c("point"))
 ```
 
-Le @fig-ind  montre que les individus sont regroupés et répartis relativement près de l'origine, tandis que les points les plus éloignés du centre présentent généralement les contributions les plus élevées.
+La figure @fig-ind montre que les individus sont globalement regroupés près de l’origine. Les points les plus éloignés du centre présentent généralement les contributions les plus élevées.
 
-Sur le plan (1,2) les individus sont peu nombreux autour de l'origine, la plupart se concentrent principalement dans deux groupes. Le premier se situe principalement dans la zone négative de *Dim1* et positive de *Dim2*, présente une tendance à avoir des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire et des valeurs plus élevées pour certains indicateurs métaboliques. À l'inverse, le deuxième groupe ayant une tendance opposée se regroupent dans la zone positive de *Dim1* et négative de *Dim2*. Ainsi, les deux groupes présentent des profils cardiovasculaires et métaboliques différents.
+Sur le plan (1,2), les individus sont peu nombreux autour de l’origine et se répartissent principalement en deux groupes. Le premier se situe dans la zone négative de *Dim1* et positive de *Dim2*. Il présente des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire et des valeurs plus élevées pour certains indicateurs métaboliques. Le second groupe, qui présente une tendance opposée, se situe dans la zone positive de *Dim1* et négative de *Dim2*. Ces deux groupes ont donc des profils cardiovasculaires et métaboliques différents.
 
-Sur les plans (1,3) et (2,3) les individus sont répartis dans les différentes des deux axes restent principalement concentrés autour de l'origine, sans présenter de séparation nette en groupes. La taille des patients ne permet donc pas de distinguer clairement des groupes.
+Sur les plans (1,3) et (2,3), les individus restent principalement concentrés autour de l’origine et ne forment pas de groupes nettement séparés. La représentation des individus selon ces axes ne permet donc pas de distinguer clairement des groupes de patients.
 
-## La relation des variables qualitatives avec les trois les trois composante principales 
+## La relation des variables qualitatives avec les trois composantes principales 
 
 ### La variable *Gender*
 
@@ -227,4 +247,4 @@ fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(1,3),geom=c("point"
 fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(2,3),geom=c("point"))
 ```
 
-Le @fig-coeur représente que les individus ayant un risque fable d’accident cardiaque ont tendance à avoir des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire.
+Le @fig-coeur représente que les individus ayant un risque faible d’accident cardiaque ont tendance à avoir des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire.
