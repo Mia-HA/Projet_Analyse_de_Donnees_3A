@@ -1,10 +1,4 @@
 ---
-title: "Projet d'Analyse de données"
-author: 
-  - name: "HA Thi Minh Anh"
-  - name: "DANG Quynh Bao Uyen"
-  - name: "TRAN Thanh Tung"
-date: "`r Sys.Date()`"
 bibliography: exbiblio.bib
 format: 
   pdf:
@@ -82,7 +76,7 @@ La @tbl-eig nous montre que les valeurs propres obtenues sont respectivement 3.2
 #| fig-cap: "Éboulis des valeurs propres de l'ACP"
 fviz_eig(respca, addlables=T)
 ```
-De plus, d'après @fig-ebou et la @tbl-eig, nous observons un coude après la troisième composante. Les trois premières composantes expliquent respectivement environ 40,14 %, 25,33 % et 13,08 % de l’inertie totale, soit 78,55 % au total. Nous décidons donc de retenir ces trois composantes principales afin de réduire la dimension de l’espace d’étude en conservant une grande partie de l’information.
+De plus, d'après la @fig-ebou et la @tbl-eig, nous observons un coude après la troisième composante. Les trois premières composantes expliquent respectivement environ 40,14 %, 25,33 % et 13,08 % de l’inertie totale, soit 78,55 % au total. Nous décidons donc de retenir ces trois composantes principales afin de réduire la dimension de l’espace d’étude en conservant une grande partie de l’information.
 
 ## Corrélations entre variables quantitatives et leur projection sur les axes factoriels
 
@@ -143,7 +137,7 @@ plot_var_plane(axes=c(1,2))
 plot_var_plane(axes=c(1,3))
 plot_var_plane(axes=c(2,3))
 ```
-Le @tbl-quanti présente les coordonnées des variables quantitatives sur les trois premières dimensions, qui correspondent aux corrélations avec chacun de ces axes dans une ACP centrée et réduite. 
+La @tbl-quanti présente les coordonnées des variables quantitatives sur les trois premières dimensions, qui correspondent aux corrélations avec chacun de ces axes dans une ACP centrée et réduite. 
 
 La @fig-ACP permet de montrer les liens entre les variables et leur rapport avec ces dimensions.
 
@@ -171,7 +165,7 @@ fviz_pca_ind(respca,col.ind="contrib",axes=c(1,3),geom=c("point"))
 fviz_pca_ind(respca,col.ind="contrib",axes=c(2,3),geom=c("point"))
 ```
 
-La figure @fig-ind montre que les individus sont globalement regroupés près de l’origine. Les points les plus éloignés du centre présentent généralement les contributions les plus élevées.
+La @fig-ind montre que les individus sont globalement regroupés près de l’origine. Les points les plus éloignés du centre présentent généralement les contributions les plus élevées.
 
 Sur le plan (1,2), les individus sont peu nombreux autour de l’origine et se répartissent principalement en deux groupes. Le premier se situe dans la zone négative de *Dim1* et positive de *Dim2*. Il présente des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire et des valeurs plus élevées pour certains indicateurs métaboliques. Le second groupe, qui présente une tendance opposée, se situe dans la zone positive de *Dim1* et négative de *Dim2*. Ces deux groupes ont donc des profils cardiovasculaires et métaboliques différents.
 
@@ -195,7 +189,7 @@ fviz_pca_ind(respca,habillage=data$Gender,axes=c(1,3),geom=c("point"))
 fviz_pca_ind(respca,habillage=data$Gender,axes=c(2,3),geom=c("point"))
 ```
 
-Selon *Dim2* et *Dim3*, la projection des individus selon le genre met en évidence une séparation nette des deux groupes, alors que *Dim1* ne montre aucune distinction particulière. En particulier, les femmes ont généralement une taille plus faible et des valeurs de HDL plus élevées, mais des valeurs de BMI et de glycémie à jeun plus faibles que les hommes.
+Selon *Dim2* et *Dim3*, la projection des individus selon le genre met en évidence une séparation nette des deux groupes d'après la @fig-gender, alors que *Dim1* ne montre aucune distinction particulière. En particulier, les femmes ont généralement une taille plus faible et des valeurs de HDL plus élevées, mais des valeurs de BMI et de glycémie à jeun plus faibles que les hommes.
 
 ### Les variables *Physical_Activity_Level* et *Family_History* 
 
@@ -227,9 +221,7 @@ fviz_pca_ind(respca,habillage=data$Family_History,axes=c(1,3),geom=c("point"))
 fviz_pca_ind(respca,habillage=data$Family_History,axes=c(2,3),geom=c("point"))
 ```
 
-Le @fig-physi et le @fig-fam nous montre que les variables *Physical_Activity_Level* et *Family_History* ne semble pas présenter de lien marqué avec les trois premières composantes principales.
-
-\clearpage
+La @fig-physi et la @fig-fam nous montre que les variables *Physical_Activity_Level* et *Family_History* ne semble pas présenter de lien marqué avec les trois premières composantes principales.
 
 ### La variable *Heart_Disease_Risk*
 
@@ -247,4 +239,4 @@ fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(1,3),geom=c("point"
 fviz_pca_ind(respca,habillage=data$Heart_Disease_Risk,axes=c(2,3),geom=c("point"))
 ```
 
-Le @fig-coeur représente que les individus ayant un risque faible d’accident cardiaque ont tendance à avoir des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire.
+La @fig-coeur représente que les individus ayant un risque faible d’accident cardiaque ont tendance à avoir des valeurs plus faibles pour les indicateurs liés au risque cardiovasculaire.
